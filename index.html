@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Bias Quiz</title>
+  <style>
+    :root {
+      --a: #DCEEFF;
+      --b: #DFF5E1;
+      --c: #FFF4CC;
+      --d: #F8D7E8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --ok-bg: #f2fbf4;
+      --ok-bd: #93d6a0;
+      --bad-bg: #fff3f8;
+      --bad-bd: #eab0c9;
+      --card: #ffffff;
+      --line: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #fff;
+      color: var(--text);
+      font-size: 20px;
+      line-height: 1.55;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 36px 22px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 30px;
+    }
+
+    .progress {
+      font-weight: 700;
+      font-size: 24px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 600;
+      padding: 12px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    button:hover:enabled { background: #f8fafc; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+      padding: 28px;
+    }
+
+    .title {
+      margin: 0 0 18px;
+      font-size: 36px;
+      line-height: 1.2;
+    }
+
+    .section-label {
+      margin-top: 24px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .scenario p {
+      margin: 0 0 10px;
+    }
+
+    .question {
+      margin-top: 16px;
+      margin-bottom: 22px;
+      font-size: 30px;
+      line-height: 1.25;
+      font-weight: 800;
+    }
+
+    .choices {
+      display: grid;
+      gap: 18px;
+      margin-top: 6px;
+      margin-bottom: 26px;
+    }
+
+    .choice {
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      padding: 16px 18px;
+      font-size: 21px;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.06s ease;
+    }
+
+    .choice:active { transform: translateY(1px); }
+
+    .choice.a { background: var(--a); }
+    .choice.b { background: var(--b); }
+    .choice.c { background: var(--c); }
+    .choice.d { background: var(--d); }
+
+    .choice.selected {
+      border-color: #6b7280;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.03);
+    }
+
+    .choice .letter {
+      display: inline-block;
+      min-width: 32px;
+      font-weight: 700;
+      margin-right: 8px;
+    }
+
+    .choice.selected .letter { font-weight: 900; }
+
+    .feedback {
+      min-height: 78px;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-top: 4px;
+      border: 2px solid transparent;
+      background: #fff;
+      display: none;
+      white-space: pre-line;
+    }
+
+    .feedback.show { display: block; }
+    .feedback.correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-bd);
+    }
+
+    .feedback.incorrect {
+      background: var(--bad-bg);
+      border-color: var(--bad-bd);
+    }
+
+    .meta {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--line);
+      display: grid;
+      gap: 10px;
+    }
+
+    .meta-item {
+      font-size: 18px;
+    }
+
+    .meta-label {
+      font-weight: 800;
+      margin-right: 8px;
+    }
+
+    .nav {
+      margin-top: 26px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .gate-note {
+      margin-top: 10px;
+      color: #7c2d12;
+      font-size: 16px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .gate-note.show { display: block; }
+
+    @media (max-width: 700px) {
+      body { font-size: 18px; }
+      .title { font-size: 30px; }
+      .question { font-size: 24px; }
+      .choice { font-size: 19px; }
+      .progress { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div id="progress" class="progress">Question 1 of 25</div>
+      <div class="btn-row">
+        <button id="resetBtn" type="button">Reset Quiz</button>
+      </div>
+    </div>
+
+    <article class="card">
+      <h1 id="title" class="title"></h1>
+
+      <div class="section-label">Scenario</div>
+      <div id="scenario" class="scenario"></div>
+
+      <div class="section-label">Question</div>
+      <div id="question" class="question"></div>
+
+      <div class="section-label">Answer Choices</div>
+      <div id="choices" class="choices"></div>
+
+      <div id="feedback" class="feedback"></div>
+
+      <div class="meta">
+        <div class="meta-item"><span class="meta-label">Concept tag:</span><span id="conceptTag"></span></div>
+        <div class="meta-item"><span class="meta-label">Instructor note:</span><span id="instructorNote"></span></div>
+      </div>
+
+      <div class="nav">
+        <button id="prevBtn" type="button">Previous Question</button>
+        <button id="nextBtn" type="button">Next Question</button>
+      </div>
+      <div id="gateNote" class="gate-note">Select the correct option at least once to unlock Next Question.</div>
+    </article>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        title: "The Invisible Deadline",
+        scenarioLines: [
+          "You email a coworker at 4:45 pm.",
+          "Subject: Quick question",
+          "Body: “Can you send me the file when you get a chance?”"
+        ],
+        question: "What is the best revision to reduce pressure and confusion?",
+        choices: {
+          A: "Not urgent. Please send it by Thursday at noon so I can finalize my draft.",
+          B: "Please send ASAP. Thanks.",
+          C: "Following up on my earlier email.",
+          D: "Let me know when you have time."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. This sets a clear timeline and removes urgency guessing. Concept: Email urgency bias. Clear response expectations reduce pressure.",
+          B: "Incorrect. “ASAP” increases pressure and can trigger stress. It misunderstands email urgency bias by replacing clarity with urgency words.",
+          C: "Incorrect. This still leaves deadline and priority unclear. It misunderstands low cognitive load writing by forcing the reader to infer urgency.",
+          D: "Incorrect. Polite wording does not solve ambiguity. It misunderstands email urgency bias because no concrete response window is given."
+        },
+        conceptTag: "Email urgency bias",
+        instructorNote: "How do students personally interpret “when you get a chance”?"
+      },
+      {
+        title: "“They Hate My Work”",
+        scenarioLines: [
+          "Supervisor email: “Please revise this. It needs to be tighter.”",
+          "Your brain instantly: “I did terrible.”"
+        ],
+        question: "What is the best next move that avoids misinterpretation?",
+        choices: {
+          A: "Got it. Do you want shorter wording, fewer sections, or a different structure?",
+          B: "I’m sorry. I know it was bad. I’ll fix it.",
+          C: "Wait two days so you do not say the wrong thing.",
+          D: "That’s vague. Be specific."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. This asks for specific direction without emotional escalation. Concept: Negative intensification risk. Neutral clarification reduces tone misreading.",
+          B: "Incorrect. This assumes harsh criticism that was not stated. It misunderstands negative intensification risk by amplifying negativity.",
+          C: "Incorrect. Delay increases uncertainty and can look avoidant. It misunderstands norms and impression management in workplace responsiveness.",
+          D: "Incorrect. This wording can sound combative and escalate tension. It misunderstands media richness and social presence limits in email."
+        },
+        conceptTag: "Negative intensification risk",
+        instructorNote: "Which word in “tighter” most triggers interpretation and why?"
+      },
+      {
+        title: "Wrong Channel, Wrong Outcome",
+        scenarioLines: [
+          "Two coworkers disagree about who caused a customer complaint.",
+          "The email thread is getting longer and sharper."
+        ],
+        question: "What is the best communication choice right now?",
+        choices: {
+          A: "Move to a quick call, then send a short recap email with the decision.",
+          B: "Keep replying by email so there is a record of everything.",
+          C: "Add emojis to soften the tone.",
+          D: "Send a longer email explaining your side in detail."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Use a richer channel for conflict, then document outcomes in email. Concept: Media richness and social presence. This reduces misunderstanding and preserves recordkeeping.",
+          B: "Incorrect. Recordkeeping matters, but conflict can worsen in lean text. It misunderstands media richness and social presence.",
+          C: "Incorrect. Emojis are not a reliable conflict repair tool. It misunderstands emojis and professionalism, especially in tense exchanges.",
+          D: "Incorrect. More text in conflict often increases misreading and fatigue. It misunderstands interruptions and cognitive load."
+        },
+        conceptTag: "Media richness and social presence",
+        instructorNote: "When is a recap email helpful after a call, and when is it not?"
+      },
+      {
+        title: "Notification Sabotage",
+        scenarioLines: [
+          "You are writing a report due in two hours.",
+          "New emails pop up every few minutes, mostly unrelated."
+        ],
+        question: "What action best protects performance and stress?",
+        choices: {
+          A: "Turn off notifications and check email in one planned window before the deadline.",
+          B: "Keep notifications on so you look responsive.",
+          C: "Read each email quickly but reply later.",
+          D: "Reply immediately to clear the inbox."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Batching checks reduces task switching and reorientation costs. Concept: Interruptions and cognitive load. Focus improves when interruptions are controlled.",
+          B: "Incorrect. Constant responsiveness can fragment attention. It misunderstands norms and impression management by prioritizing visibility over performance.",
+          C: "Incorrect. Even reading causes a context switch. It misunderstands interruptions and cognitive load.",
+          D: "Incorrect. Immediate replies train interruption habits and telepressure. It misunderstands email urgency bias."
+        },
+        conceptTag: "Interruptions and cognitive load",
+        instructorNote: "What one practical rule could protect focus during deadline work?"
+      },
+      {
+        title: "The 9:58 pm Request",
+        scenarioLines: [
+          "At 9:58 pm you email: “Can you review this tonight?”",
+          "They answer next morning and seem irritated."
+        ],
+        question: "What is the best way to send late messages without creating pressure?",
+        choices: {
+          A: "Not urgent. Please review by tomorrow at 3:00 pm. No need to respond tonight.",
+          B: "Sorry for emailing late lol.",
+          C: "Just circling back.",
+          D: "I need this ASAP."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. This protects boundaries and sets explicit expectations. Concept: After hours expectations and detachment. It reduces implied night-time obligation.",
+          B: "Incorrect. It acknowledges timing but leaves urgency unclear. It misunderstands after hours expectations and detachment.",
+          C: "Incorrect. This adds pressure while remaining vague. It misunderstands email urgency bias.",
+          D: "Incorrect. This directly imposes after-hours urgency. It misunderstands after hours expectations and detachment."
+        },
+        conceptTag: "After hours expectations and detachment",
+        instructorNote: "What wording feels respectful of personal time boundaries?"
+      },
+      {
+        title: "The Emoji Gamble",
+        scenarioLines: [
+          "First email to a hiring manager.",
+          "You end with “Thanks so much 🙂”"
+        ],
+        question: "What is the best evidence based takeaway?",
+        choices: {
+          A: "In formal first contact, emojis can reduce competence impressions, so default to no emojis unless norms are established.",
+          B: "Emojis always increase warmth, so they are always helpful.",
+          C: "Emojis are unprofessional in all cases, always.",
+          D: "Emojis guarantee your tone will be understood."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. In high-stakes first contact, emojis can carry impression risk. Concept: Emojis and professionalism. Conservative defaults are safer until norms are clear.",
+          B: "Incorrect. Warmth is not guaranteed and competence may drop. It misunderstands emojis and professionalism.",
+          C: "Incorrect. Absolute rules ignore context and relationship norms. It misunderstands norms and impression management.",
+          D: "Incorrect. Emojis do not remove ambiguity. It misunderstands media richness and social presence limits in text."
+        },
+        conceptTag: "Emojis and professionalism",
+        instructorNote: "Where are emojis normal in your workplace, and where are they risky?"
+      },
+      {
+        title: "BLUF Saves Everyone",
+        scenarioLines: [
+          "You receive an email with four paragraphs of background.",
+          "The actual request is the last line."
+        ],
+        question: "What rewrite principle fixes this fastest?",
+        choices: {
+          A: "Put purpose and request in the first 1 to 2 lines, then details.",
+          B: "Add more context first so nobody is confused.",
+          C: "Remove deadlines to sound nicer.",
+          D: "Use a vague subject line to keep it general."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. BLUF lowers reader effort and speeds action. Concept: Low cognitive load writing (BLUF). Purpose first, details second.",
+          B: "Incorrect. Too much front-loaded context can bury action. It misunderstands low cognitive load writing.",
+          C: "Incorrect. Removing deadlines increases ambiguity and follow-up loops. It misunderstands email urgency bias.",
+          D: "Incorrect. Vague subjects increase scanning cost and confusion. It misunderstands low cognitive load writing."
+        },
+        conceptTag: "Low cognitive load writing (BLUF)",
+        instructorNote: "Rewrite a weak subject line into one that is action plus deadline."
+      },
+      {
+        title: "FYI or Action",
+        scenarioLines: [
+          "You send an update to a group.",
+          "People keep replying with questions you did not need."
+        ],
+        question: "What line reduces unnecessary back and forth?",
+        choices: {
+          A: "FYI only. No action needed.",
+          B: "Thoughts?",
+          C: "Please advise.",
+          D: "ASAP."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Labeling informational messages reduces avoidable replies. Concept: Email load and broadcast reduction. It protects attention across the group.",
+          B: "Incorrect. This invites responses and adds inbox load. It misunderstands email load and broadcast reduction.",
+          C: "Incorrect. This is vague and exports interpretation work. It misunderstands low cognitive load writing.",
+          D: "Incorrect. It raises urgency without clear task definition. It misunderstands email urgency bias."
+        },
+        conceptTag: "Email load and broadcast reduction",
+        instructorNote: "How often is “please advise” a hidden request with no scope?"
+      },
+      {
+        title: "Speed Equals Status",
+        scenarioLines: [
+          "Your team praises people who reply instantly, even late at night.",
+          "You feel pressure to respond fast, even when it ruins focus."
+        ],
+        question: "What concept best explains what is happening?",
+        choices: {
+          A: "Email becomes impression management, where fast response signals diligence.",
+          B: "Email is always the richest channel.",
+          C: "Emojis fix tone issues.",
+          D: "Deadlines are always unnecessary."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Response speed can become a social signal of dedication. Concept: Norms and impression management. This can increase stress and fragmentation.",
+          B: "Incorrect. Email is typically a lean channel. It misunderstands media richness and social presence.",
+          C: "Incorrect. Emojis do not solve status-pressure dynamics. It misunderstands emojis and professionalism.",
+          D: "Incorrect. Clear deadlines reduce inference and rework. It misunderstands low cognitive load writing."
+        },
+        conceptTag: "Norms and impression management",
+        instructorNote: "What behaviors are rewarded, and what hidden costs come with those rewards?"
+      },
+      {
+        title: "The Safe Clarification",
+        scenarioLines: [
+          "Coworker says: “We need to talk about your tone in emails.”",
+          "You do not want to escalate."
+        ],
+        question: "Which reply is most skilled and least defensive?",
+        choices: {
+          A: "Thanks for flagging it. Can you point to one example so I can understand and adjust?",
+          B: "My tone is fine. You are reading it wrong.",
+          C: "Ok.",
+          D: "This is unfair and unprofessional."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. It invites specifics and supports repair without blame. Concept: Media richness and social presence. Concrete examples reduce ambiguity.",
+          B: "Incorrect. This blames the reader and escalates conflict. It misunderstands negative intensification risk.",
+          C: "Incorrect. It gives no repair path and keeps uncertainty high. It misunderstands norms and impression management.",
+          D: "Incorrect. It reframes feedback as confrontation. It misunderstands media richness and social presence."
+        },
+        conceptTag: "Media richness and social presence",
+        instructorNote: "How can you request examples while preserving dignity on both sides?"
+      },
+      {
+        title: "Reply All Explosion",
+        scenarioLines: [
+          "A manager emails 18 people with a small scheduling question.",
+          "Five people reply all with personal updates."
+        ],
+        question: "What is the best response if you are not required to respond?",
+        choices: {
+          A: "Do not reply all. Reply only to the sender if needed, or do nothing if no action is needed.",
+          B: "Reply all to show you are engaged.",
+          C: "Forward it to one more person to be safe.",
+          D: "Start a new reply all thread to clarify."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. This limits avoidable broadcast traffic and protects attention. Concept: Email load and broadcast reduction. Use the smallest necessary audience.",
+          B: "Incorrect. It adds noise and unnecessary volume. It misunderstands email load and broadcast reduction.",
+          C: "Incorrect. Forwarding can spread confusion and unclear accountability. It misunderstands email load and broadcast reduction.",
+          D: "Incorrect. More broadcast rarely solves broadcast overload. It misunderstands email load and broadcast reduction."
+        },
+        conceptTag: "Email load and broadcast reduction",
+        instructorNote: "What is your personal rule for replying all?"
+      },
+      {
+        title: "The Missing Owner",
+        scenarioLines: [
+          "Email to a team: “Can someone update the spreadsheet?”",
+          "No one does it. Two days pass."
+        ],
+        question: "What is the best rewrite?",
+        choices: {
+          A: "Jordan, please update the spreadsheet by 2:00 pm today and reply when done.",
+          B: "Can someone please handle this ASAP?",
+          C: "This should really get done soon.",
+          D: "Any updates?"
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. This names owner, action, deadline, and completion signal. Concept: Low cognitive load writing (BLUF). It removes role ambiguity.",
+          B: "Incorrect. Urgency without ownership still fails coordination. It misunderstands low cognitive load writing.",
+          C: "Incorrect. “Soon” is subjective and delay-prone. It misunderstands email urgency bias and action clarity.",
+          D: "Incorrect. Follow-up questions cannot replace a clear initial request. It misunderstands low cognitive load writing."
+        },
+        conceptTag: "Low cognitive load writing (BLUF)",
+        instructorNote: "How does the word “someone” weaken accountability?"
+      },
+      {
+        title: "“Quick” but Stressful",
+        scenarioLines: [
+          "You receive: “Quick question.”",
+          "The email asks for three documents, a meeting time, and a revised draft."
+        ],
+        question: "What is the best fix if you are the sender?",
+        choices: {
+          A: "Split into one primary request per email, or list requests with one clear priority and deadline.",
+          B: "Keep it together so everything is in one place.",
+          C: "Add more urgency words so people respond.",
+          D: "Remove details so it looks shorter."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Too many bundled asks raise prioritization burden. Concept: Interruptions and cognitive load. Clear priority and structure reduce confusion.",
+          B: "Incorrect. One place is not one clear action. It misunderstands low cognitive load writing.",
+          C: "Incorrect. Urgency words raise pressure but not clarity. It misunderstands email urgency bias.",
+          D: "Incorrect. Shorter without clarity can increase misfires. It misunderstands low cognitive load writing."
+        },
+        conceptTag: "Interruptions and cognitive load",
+        instructorNote: "How many asks in one email is usually safe before quality drops?"
+      },
+      {
+        title: "Lean Medium Misfire",
+        scenarioLines: [
+          "You need to give constructive feedback to a peer.",
+          "You type: “This is confusing. Fix it.”"
+        ],
+        question: "What is the best rewrite that stabilizes tone?",
+        choices: {
+          A: "Thanks for the draft. To move this forward, can you clarify section 2 and shorten the opening by 3 sentences?",
+          B: "This is confusing. Fix it.",
+          C: "Not good.",
+          D: "Wow."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. It adds respect plus specific action guidance. Concept: Negative intensification risk. Concrete edits reduce defensive interpretation.",
+          B: "Incorrect. This is evaluative and ambiguous in tone. It misunderstands negative intensification risk.",
+          C: "Incorrect. It offers no actionable direction. It misunderstands low cognitive load writing.",
+          D: "Incorrect. Emotionally loaded brevity increases conflict risk. It misunderstands media richness and social presence."
+        },
+        conceptTag: "Negative intensification risk",
+        instructorNote: "What tone stabilizer phrase feels natural in your own writing?"
+      },
+      {
+        title: "The “Sent from Bed” Email",
+        scenarioLines: [
+          "Your boss emails at 11:30 pm often.",
+          "Nobody says it is required, but everyone replies fast."
+        ],
+        question: "What mechanism is most likely driving stress here?",
+        choices: {
+          A: "Organizational expectations to monitor email after hours, creating tethered attention.",
+          B: "Email is richer than video, so it is better.",
+          C: "Emojis reduce stress automatically.",
+          D: "More emails always means better communication."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Implied availability expectations keep attention tethered after hours. Concept: After hours expectations and detachment. Stress rises even when total work time is modest.",
+          B: "Incorrect. Email is lean, not rich. It misunderstands media richness and social presence.",
+          C: "Incorrect. Emojis are not a stress solution. It misunderstands emojis and professionalism.",
+          D: "Incorrect. Higher volume can increase overload and strain. It misunderstands email load and broadcast reduction."
+        },
+        conceptTag: "After hours expectations and detachment",
+        instructorNote: "How do “optional” late responses become an unwritten rule?"
+      },
+      {
+        title: "Remote Work, Fewer Repairs",
+        scenarioLines: [
+          "You work remotely.",
+          "A short email is misread.",
+          "There is no hallway clarification moment."
+        ],
+        question: "What is the most accurate point?",
+        choices: {
+          A: "Remote work can increase reliance on messages and reduce informal repair opportunities, making misinterpretations more likely.",
+          B: "Remote work removes all email stress.",
+          C: "Remote work means you should never call.",
+          D: "Remote work makes emojis always safe."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Fewer informal repairs increase the impact of unclear writing. Concept: Media richness and social presence. Channel switching becomes more important remotely.",
+          B: "Incorrect. Remote settings can amplify email stress mechanisms. It misunderstands after hours expectations and detachment.",
+          C: "Incorrect. Calls can be best for ambiguity or emotion. It misunderstands media richness and social presence.",
+          D: "Incorrect. Emoji risk remains context-dependent. It misunderstands emojis and professionalism."
+        },
+        conceptTag: "Media richness and social presence",
+        instructorNote: "What does a quick remote “repair move” look like on your team?"
+      },
+      {
+        title: "The Unclear Subject Line",
+        scenarioLines: [
+          "Subject: Question",
+          "Body: “Can you approve this?”"
+        ],
+        question: "Which subject line is best aligned with low cognitive load writing?",
+        choices: {
+          A: "Approval needed by Thu 3:00 pm. Slide 4 pricing.",
+          B: "Quick thing",
+          C: "Hi",
+          D: "Important"
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Action plus deadline plus object makes prioritization easier. Concept: Low cognitive load writing (BLUF). This reduces inbox triage effort.",
+          B: "Incorrect. It hides action and deadline. It misunderstands low cognitive load writing.",
+          C: "Incorrect. It provides no purpose signal. It misunderstands low cognitive load writing.",
+          D: "Incorrect. It signals pressure without task detail. It misunderstands email urgency bias."
+        },
+        conceptTag: "Low cognitive load writing (BLUF)",
+        instructorNote: "What three elements make a subject line immediately actionable?"
+      },
+      {
+        title: "The Urgent Channel Rule",
+        scenarioLines: [
+          "A time critical issue happens.",
+          "Email could be missed for an hour."
+        ],
+        question: "What is the best action according to decision logic?",
+        choices: {
+          A: "Use the urgent channel like phone or IM, then confirm in email.",
+          B: "Use email only, so there is a record.",
+          C: "Wait until tomorrow so it is calmer.",
+          D: "Send four reminder emails."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. True urgency needs a fast-response channel first. Concept: Media richness and social presence. Follow with email for documentation.",
+          B: "Incorrect. Email can delay action in time-critical moments. It misunderstands media richness and social presence.",
+          C: "Incorrect. Delay can create preventable operational risk. It misunderstands urgency management.",
+          D: "Incorrect. Repeated emails increase interruption costs without guaranteeing action. It misunderstands interruptions and cognitive load."
+        },
+        conceptTag: "Media richness and social presence",
+        instructorNote: "What channel in your workplace is explicitly for urgent issues?"
+      },
+      {
+        title: "The Ambiguity Spiral",
+        scenarioLines: [
+          "Email says: “We should talk.”",
+          "No other context."
+        ],
+        question: "What is the best rewrite to reduce tone ambiguity?",
+        choices: {
+          A: "Can we talk for 10 minutes about the schedule change? I want to align on next steps.",
+          B: "We should talk.",
+          C: "Call me.",
+          D: "This is not okay."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Topic and purpose reduce fear-based inference. Concept: Negative intensification risk. Specific framing stabilizes interpretation.",
+          B: "Incorrect. Context-free signals trigger rumination and anxiety. It misunderstands negative intensification risk.",
+          C: "Incorrect. It is directive without context and can still alarm people. It misunderstands media richness and social presence.",
+          D: "Incorrect. It escalates immediately and raises conflict risk. It misunderstands negative intensification risk."
+        },
+        conceptTag: "Negative intensification risk",
+        instructorNote: "Which vague message format causes the most anxiety, and why?"
+      },
+      {
+        title: "The Inbox as Marketplace",
+        scenarioLines: [
+          "You check email constantly because you fear missing something.",
+          "Your focus is scattered all day."
+        ],
+        question: "Which description best matches modern email pressure?",
+        choices: {
+          A: "It can become a high friction attention marketplace where focus is traded for responsiveness.",
+          B: "It is always low stress because it is asynchronous.",
+          C: "It removes accountability because it is written.",
+          D: "It replaces the need for meetings entirely."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Constant monitoring converts attention into reaction cycles. Concept: Interruptions and cognitive load. Intake behavior drives strain.",
+          B: "Incorrect. Asynchronous systems still produce telepressure and overload. It misunderstands interruptions and cognitive load.",
+          C: "Incorrect. Written records often increase accountability, not reduce it. It misunderstands norms and impression management.",
+          D: "Incorrect. Some tasks still require richer channels. It misunderstands media richness and social presence."
+        },
+        conceptTag: "Interruptions and cognitive load",
+        instructorNote: "What do you trade away when you optimize only for speed?"
+      },
+      {
+        title: "The Non Urgent Night Email Template",
+        scenarioLines: [
+          "You want to send a message at night but you respect boundaries."
+        ],
+        question: "Which subject line is best aligned with boundary-safe templates?",
+        choices: {
+          A: "Not urgent. Input needed by Tue. Agenda topics.",
+          B: "Tonight please",
+          C: "Urgent",
+          D: "Question"
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. It signals low urgency and explicit response timing. Concept: After hours expectations and detachment. This protects recovery time.",
+          B: "Incorrect. It implies immediate after-hours obligation. It misunderstands after hours expectations and detachment.",
+          C: "Incorrect. It creates avoidable telepressure and stress. It misunderstands email urgency bias.",
+          D: "Incorrect. This is vague and increases prioritization effort. It misunderstands low cognitive load writing."
+        },
+        conceptTag: "After hours expectations and detachment",
+        instructorNote: "What words in a subject line clearly communicate “no need tonight”?"
+      },
+      {
+        title: "The Clarification Email",
+        scenarioLines: [
+          "You think a coworker misunderstood your message.",
+          "You want to clear it up without blame."
+        ],
+        question: "Which opening line is best?",
+        choices: {
+          A: "I want to make sure I’m understanding correctly. My goal is to align on next steps.",
+          B: "You misunderstood my email.",
+          C: "This is frustrating.",
+          D: "Read my last email again."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. This framing reduces defensiveness and invites collaboration. Concept: Negative intensification risk. It repairs without assigning fault.",
+          B: "Incorrect. It blames and escalates in a low-cue medium. It misunderstands negative intensification risk.",
+          C: "Incorrect. Emotion without structure can trigger further conflict. It misunderstands media richness and social presence.",
+          D: "Incorrect. Dismissive wording damages trust and climate. It misunderstands norms and impression management."
+        },
+        conceptTag: "Negative intensification risk",
+        instructorNote: "How can you repair confusion while protecting the relationship?"
+      },
+      {
+        title: "Autonomy versus Obligation",
+        scenarioLines: [
+          "One employee chooses to check email after dinner to keep tomorrow calm.",
+          "Another feels forced to check because their boss expects it."
+        ],
+        question: "What is the key difference highlighted by research?",
+        choices: {
+          A: "Control and autonomy can make connectivity feel like a resource, while obligation makes it stressful.",
+          B: "After hours email is always harmful for everyone.",
+          C: "After hours email is always helpful for everyone.",
+          D: "It only depends on emoji use."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Perceived control changes the same behavior’s effect on stress. Concept: After hours expectations and detachment. Choice can buffer strain; obligation increases it.",
+          B: "Incorrect. Effects are not universal and depend on control. It misunderstands after hours expectations and detachment.",
+          C: "Incorrect. Benefits are not guaranteed and can harm recovery. It misunderstands after hours expectations and detachment.",
+          D: "Incorrect. Emoji choice is unrelated to autonomy mechanisms. It misunderstands emojis and professionalism."
+        },
+        conceptTag: "After hours expectations and detachment",
+        instructorNote: "How does autonomy change the meaning of the same behavior?"
+      },
+      {
+        title: "Congruent versus Incongruent",
+        scenarioLines: [
+          "You are stocking shelves.",
+          "Email A is your manager asking for a quick inventory count.",
+          "Email B is a random company newsletter."
+        ],
+        question: "Which email is more likely to harm performance if it interrupts you mid task?",
+        choices: {
+          A: "Email B, because it is incongruent and unrelated to the task.",
+          B: "Email A, because any interruption is always equally harmful.",
+          C: "Neither, interruptions never matter.",
+          D: "Both, because email is always the richest channel."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. Task-irrelevant interruptions often carry higher switching cost. Concept: Interruptions and cognitive load. Relevance matters.",
+          B: "Incorrect. Not all interruptions have equal effects. It misunderstands interruptions and cognitive load.",
+          C: "Incorrect. Interruptions are strongly linked to workload and errors. It misunderstands interruptions and cognitive load.",
+          D: "Incorrect. Email is lean, not rich. It misunderstands media richness and social presence."
+        },
+        conceptTag: "Interruptions and cognitive load",
+        instructorNote: "Name one interruption that helps and one that harms in your job."
+      },
+      {
+        title: "The Ultimate Student Checklist",
+        scenarioLines: [
+          "You are about to send a workplace email asking for something.",
+          "You want to minimize misfires."
+        ],
+        question: "Which checklist best matches strongest actionable guidance?",
+        choices: {
+          A: "Clear subject, purpose first, specific ask, owner, deadline, and response expectation like “Not urgent, reply by Thursday.”",
+          B: "Keep it short, remove deadlines, and add emojis to seem friendly.",
+          C: "Send it after hours to prove dedication and get faster replies.",
+          D: "Write everything in one long paragraph so context is complete."
+        },
+        correctLetter: "A",
+        feedback: {
+          A: "Correct. This combines explicit expectations with low-load structure. Concept: Low cognitive load writing (BLUF). It reduces urgency bias, confusion, and follow-up loops.",
+          B: "Incorrect. Removing deadlines and relying on friendliness increases ambiguity. It misunderstands low cognitive load writing and emojis professionalism risks.",
+          C: "Incorrect. After-hours signaling can increase hidden pressure and stress. It misunderstands after hours expectations and detachment.",
+          D: "Incorrect. Long dense blocks hide action and increase reader effort. It misunderstands low cognitive load writing."
+        },
+        conceptTag: "Low cognitive load writing (BLUF)",
+        instructorNote: "Rewrite one real email this week using this checklist."
+      }
+    ];
+
+    let currentIndex = 0;
+    const state = questions.map(() => ({
+      selectedLetter: null,
+      unlockedByCorrect: false
+    }));
+
+    const progressEl = document.getElementById("progress");
+    const titleEl = document.getElementById("title");
+    const scenarioEl = document.getElementById("scenario");
+    const questionEl = document.getElementById("question");
+    const choicesEl = document.getElementById("choices");
+    const feedbackEl = document.getElementById("feedback");
+    const conceptTagEl = document.getElementById("conceptTag");
+    const instructorNoteEl = document.getElementById("instructorNote");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const gateNote = document.getElementById("gateNote");
+
+    function render() {
+      const q = questions[currentIndex];
+      const s = state[currentIndex];
+
+      progressEl.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+      titleEl.textContent = q.title;
+      questionEl.textContent = q.question;
+      conceptTagEl.textContent = q.conceptTag;
+      instructorNoteEl.textContent = q.instructorNote;
+
+      scenarioEl.innerHTML = "";
+      q.scenarioLines.forEach(line => {
+        const p = document.createElement("p");
+        p.textContent = line;
+        scenarioEl.appendChild(p);
+      });
+
+      choicesEl.innerHTML = "";
+      ["A", "B", "C", "D"].forEach(letter => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `choice ${letter.toLowerCase()}` + (s.selectedLetter === letter ? " selected" : "");
+        btn.setAttribute("data-letter", letter);
+        btn.innerHTML = `<span class="letter">${letter}</span>${q.choices[letter]}`;
+        btn.addEventListener("click", () => selectChoice(letter));
+        choicesEl.appendChild(btn);
+      });
+
+      if (s.selectedLetter) {
+        const chosen = s.selectedLetter;
+        const isCorrect = chosen === q.correctLetter;
+        feedbackEl.textContent = q.feedback[chosen];
+        feedbackEl.className = `feedback show ${isCorrect ? "correct" : "incorrect"}`;
+      } else {
+        feedbackEl.textContent = "";
+        feedbackEl.className = "feedback";
+      }
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === questions.length - 1 || !s.unlockedByCorrect;
+
+      const shouldShowGate = !s.unlockedByCorrect && currentIndex < questions.length - 1;
+      gateNote.classList.toggle("show", shouldShowGate);
+      nextBtn.textContent = currentIndex === questions.length - 1 ? "End of Quiz" : "Next Question";
+    }
+
+    function selectChoice(letter) {
+      const q = questions[currentIndex];
+      const s = state[currentIndex];
+
+      s.selectedLetter = letter;
+      if (letter === q.correctLetter) s.unlockedByCorrect = true;
+      render();
+    }
+
+    function goNext() {
+      const s = state[currentIndex];
+      if (!s.unlockedByCorrect) return;
+      if (currentIndex < questions.length - 1) {
+        currentIndex += 1;
+        render();
+      }
+    }
+
+    function goPrev() {
+      if (currentIndex > 0) {
+        currentIndex -= 1;
+        render();
+      }
+    }
+
+    function resetQuiz() {
+      currentIndex = 0;
+      for (let i = 0; i < state.length; i++) {
+        state[i].selectedLetter = null;
+        state[i].unlockedByCorrect = false;
+      }
+      render();
+    }
+
+    nextBtn.addEventListener("click", goNext);
+    prevBtn.addEventListener("click", goPrev);
+    resetBtn.addEventListener("click", resetQuiz);
+
+    render();
+  </script>
+</body>
+</html>
